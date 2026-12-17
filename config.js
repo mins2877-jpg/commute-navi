@@ -1,7 +1,8 @@
 // 공통 설정
 window.APP = {
   KAKAO_JS_KEY: "2f7e74dd2c6db2a52c74ba25e2c28050",
-  MAX_VIA: 3,                 // 카카오내비 경유지 최대 3개
+  NAV_APP: "kakaomap",        // "kakaomap": 카카오맵 앱(경유지 5개) / "kakaonavi": 카카오내비 앱(웹 연동은 경유지 3개)
+  MAX_VIA: 5,                 // 구간당 경유지 수: kakaomap 5, kakaonavi 3
   ARRIVE_RADIUS_M: 300,       // 구간 끝 정류장에서 이 거리 안이면 도착으로 봄
   REPO: "mins2877-jpg/commute-navi" // 관리 화면 저장 대상
 };

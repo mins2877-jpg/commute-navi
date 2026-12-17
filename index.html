@@ -85,9 +85,9 @@ function openRoute(id) {
     <div class="dep"><span class="dep-time">출발 ${esc(ROUTE.departure)}</span><span class="dep-left" id="depLeft"></span>
     <button class="small" id="reset">처음부터</button></div>`;
   $("reset").onclick = () => { if (confirm("1구간부터 다시 시작할까요?")) setCur(0); };
-  $("note").innerHTML = `노선을 카카오내비 제한(경유지 최대 ${APP.MAX_VIA}개)에 맞춰 구간으로 나눴습니다.
+  $("note").innerHTML = `노선을 경유지 최대 ${APP.MAX_VIA}개씩 구간으로 나눴습니다.
     구간 도착 후 이 화면으로 돌아오면, 끝 정류장 근처(${APP.ARRIVE_RADIUS_M}m)일 때 자동으로 다음 구간으로 넘어갑니다.
-    다른 구간을 누르면 그 구간으로 바로 갈 수 있습니다. 속도카메라·음성안내는 카카오내비가 해 줍니다.`;
+    다른 구간을 누르면 그 구간으로 바로 갈 수 있습니다. 속도카메라·음성안내는 카카오맵/카카오내비 길안내가 해 줍니다.`;
   render(); tick();
   if (window.kakao && kakao.maps && kakao.maps.services) geocodeStops(ROUTE.stops, render);
   checkArrival();
@@ -117,8 +117,18 @@ function render() {
 function launch(seg) {
   const missing = seg.filter(s => !s.lat);
   if (missing.length) { alert("좌표가 없는 정류장이 있습니다:\n" + missing.map(s => s.name).join("\n") + "\n\n노선 관리에서 위치를 지정해 주세요."); return; }
-  if (!window.Kakao || !Kakao.Navi) { alert("카카오 SDK가 아직 준비되지 않았습니다. 잠시 후 다시 눌러 주세요."); return; }
   const dest = seg[seg.length - 1], vias = seg.slice(1, -1);
+  if (APP.NAV_APP === "kakaomap") {
+    // 카카오맵 앱 길찾기: sp 출발, vp~vp5 경유, ep 도착 (위도,경도)
+    const ll = s => s.lat + "," + s.lng;
+    let q = "sp=" + ll(seg[0]);
+    vias.forEach((v, k) => { q += "&vp" + (k ? k + 1 : "") + "=" + ll(v); });
+    if (vias[0]) q += "&vn=" + encodeURIComponent(vias[0].name);
+    q += "&ep=" + ll(dest) + "&by=CAR";
+    location.href = "kakaomap://route?" + q;
+    return;
+  }
+  if (!window.Kakao || !Kakao.Navi) { alert("카카오 SDK가 아직 준비되지 않았습니다. 잠시 후 다시 눌러 주세요."); return; }
   Kakao.Navi.start({ name: dest.name, x: dest.lng, y: dest.lat, coordType: "wgs84",
     vehicleType: 3, // 대형 승합(버스)
     viaPoints: vias.map(v => ({ name: v.name, x: v.lng, y: v.lat })) });

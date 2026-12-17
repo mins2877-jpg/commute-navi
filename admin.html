@@ -109,7 +109,7 @@ function renderList() {
       <input class="nm" value="${esc(s.name)}" data-a="name">
       <button data-a="up">↑</button><button data-a="down">↓</button><button data-a="rm" class="dan">✕</button>
     </div>${ends.has(i) && i < R.stops.length - 1 ? `<div class="segline">── ${segNo++}구간 끝 / ${segNo}구간 시작 ──</div>` : ""}`).join("")
-    + `<div class="help">정류장 ${R.stops.length}곳 → 카카오내비 ${ends.size}구간</div>`;
+    + `<div class="help">정류장 ${R.stops.length}곳 → ${ends.size}구간 (구간당 경유지 ${APP.MAX_VIA}개)</div>`;
 }
 function select(i) {
   selIdx = selIdx === i ? -1 : i; renderList();
