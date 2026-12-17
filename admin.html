@@ -6,11 +6,19 @@
 <title>노선 관리 - 통근버스</title>
 <style>
   * { box-sizing:border-box; }
+  body { background:#f1f5f9; }
+  .top { background:#0f172a !important; color:#fff; border-bottom:0 !important; }
+  .top a { color:#fff; }
+  .top .logo { font-weight:800; display:flex; align-items:center; gap:8px; margin-right:6px; }
+  .top .logo i { font-style:normal; width:30px; height:30px; border-radius:8px; background:#2563eb; display:flex; align-items:center; justify-content:center; }
+  .top button:not(.pri) { background:rgba(255,255,255,.1); color:#fff; border-color:rgba(255,255,255,.25); }
+  .top button.dan { color:#fca5a5; }
+  #side { background:#fff; }
   body { margin:0; font-family:-apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size:15px; color:#1b1f24; }
   .bar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px; background:#f3f4f6; border-bottom:1px solid #d6d9de; }
   .bar input, .bar select { padding:7px 8px; border:1px solid #c3c8cf; border-radius:6px; font-size:15px; }
   button { padding:7px 10px; border:1px solid #c3c8cf; background:#fff; border-radius:6px; cursor:pointer; font-size:14px; }
-  button.pri { background:#1d4ed8; color:#fff; border-color:#1d4ed8; font-weight:700; }
+  button.pri { background:#2563eb; color:#fff; border-color:#2563eb; font-weight:700; }
   button.dan { color:#b91c1c; }
   .wrap { display:flex; height:calc(100vh - 100px); }
   #map { flex:1; min-height:300px; }
@@ -19,22 +27,23 @@
   .help { padding:8px 10px; color:#555; font-size:13px; line-height:1.5; background:#fffbe6; border-bottom:1px solid #eee; }
   .stop { display:flex; gap:4px; align-items:center; padding:6px 8px; border-bottom:1px solid #eee; }
   .stop.sel { background:#eef4ff; }
-  .stop .no { width:24px; height:24px; border-radius:12px; background:#1d4ed8; color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:none; cursor:pointer; }
+  .stop .no { width:24px; height:24px; border-radius:12px; background:#2563eb; color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:none; cursor:pointer; }
   .stop .no.miss { background:#b91c1c; }
   .stop input.nm { flex:1; min-width:0; padding:5px; border:1px solid #ddd; border-radius:4px; }
   .stop input.tm { width:62px; padding:5px; border:1px solid #ddd; border-radius:4px; }
   .stop button { padding:4px 6px; }
-  .segline { padding:2px 8px; font-size:12px; color:#1d4ed8; background:#f0f5ff; font-weight:700; }
+  .segline { padding:2px 8px; font-size:12px; color:#2563eb; background:#f0f5ff; font-weight:700; }
   #results div { padding:6px 10px; border-bottom:1px solid #eee; cursor:pointer; }
   #results div:hover { background:#f3f4f6; }
   #results small { color:#777; }
-  .lbl { background:#1d4ed8; color:#fff; border-radius:12px; padding:1px 7px; font-size:12px; font-weight:700; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.4); transform:translateY(-44px); }
+  .lbl { background:#2563eb; color:#fff; border-radius:12px; padding:1px 7px; font-size:12px; font-weight:700; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.4); transform:translateY(-44px); }
   #msg { padding:6px 10px; font-size:13px; }
 </style>
 </head>
 <body>
-<div class="bar">
-  <a href="./" style="text-decoration:none">← 기사 화면</a>
+<div class="bar top">
+  <span class="logo"><i>🚌</i>신평관광 노선 관리</span>
+  <a href="./" style="text-decoration:none;font-size:13px">기사 화면 ↗</a>
   <select id="sel"></select>
   <button id="up" title="기사 화면에서 앞으로">▲ 앞으로</button>
   <button id="down" title="기사 화면에서 뒤로">▼ 뒤로</button>
@@ -65,8 +74,9 @@
     <div id="list"></div>
   </div>
 </div>
-<div id="gate" style="position:fixed;inset:0;background:#fff;z-index:50;display:flex;align-items:center;justify-content:center">
-  <form id="gf" style="width:320px">
+<div id="gate" style="position:fixed;inset:0;background:#0f172a;z-index:50;display:flex;align-items:center;justify-content:center">
+  <form id="gf" style="width:340px;background:#fff;border-radius:16px;padding:6px 22px 22px;box-shadow:0 10px 30px rgba(0,0,0,.35)">
+    <div style="display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:800;color:#0f172a"><span style="width:32px;height:32px;border-radius:9px;background:#2563eb;display:flex;align-items:center;justify-content:center">🚌</span>신평관광 통근버스</div>
     <h2 id="gtitle">관리자 로그인</h2>
     <p id="ghelp" style="color:#555;font-size:14px"></p>
     <div id="gname" style="display:none"><label>이름</label><input id="gn" style="width:100%;padding:10px;font-size:17px;margin:4px 0 10px"></div>
@@ -126,7 +136,7 @@ function draw(fit) {
     markers.push(mk);
     labels.push(new kakao.maps.CustomOverlay({ position: pos, content: `<div class="lbl">${i + 1}</div>`, map, yAnchor: 0 }));
   });
-  line = new kakao.maps.Polyline({ path: pts, strokeWeight: 4, strokeColor: "#1d4ed8", strokeOpacity: .7, map });
+  line = new kakao.maps.Polyline({ path: pts, strokeWeight: 4, strokeColor: "#2563eb", strokeOpacity: .7, map });
   if (fit && pts.length) { const b = new kakao.maps.LatLngBounds(); pts.forEach(p => b.extend(p)); map.setBounds(b); }
   renderList();
 }

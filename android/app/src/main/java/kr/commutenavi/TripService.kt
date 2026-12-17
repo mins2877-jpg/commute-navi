@@ -157,10 +157,10 @@ class TripService : Service(), LocationListener {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((12 * dp).toInt(), (8 * dp).toInt(), (12 * dp).toInt(), (8 * dp).toInt())
-            background = GradientDrawable().apply { setColor(0xE6000000.toInt()); cornerRadius = 14 * dp; setStroke((2 * dp).toInt(), 0xFFFFCC00.toInt()) }
+            background = GradientDrawable().apply { setColor(0xF20F172A.toInt()); cornerRadius = 14 * dp; setStroke((2 * dp).toInt(), 0xFF2563EB.toInt()) }
         }
         line1 = TextView(this).apply { setTextColor(Color.WHITE); textSize = 16f; typeface = Typeface.DEFAULT_BOLD; maxLines = 1 }
-        line2 = TextView(this).apply { setTextColor(0xFFFFCC00.toInt()); textSize = 15f; typeface = Typeface.DEFAULT_BOLD }
+        line2 = TextView(this).apply { setTextColor(0xFF93C5FD.toInt()); textSize = 15f; typeface = Typeface.DEFAULT_BOLD }
         box.addView(line1); box.addView(line2)
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
@@ -192,9 +192,9 @@ class TripService : Service(), LocationListener {
             banner?.let { try { wm.removeView(it) } catch (_: Exception) {} }
             val dp = resources.displayMetrics.density
             val tv = TextView(this).apply {
-                this.text = text; setTextColor(Color.BLACK); textSize = 22f; typeface = Typeface.DEFAULT_BOLD
+                this.text = text; setTextColor(Color.WHITE); textSize = 22f; typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER; setPadding((20 * dp).toInt(), (20 * dp).toInt(), (20 * dp).toInt(), (20 * dp).toInt())
-                background = GradientDrawable().apply { setColor(0xFFFFCC00.toInt()); cornerRadius = 18 * dp }
+                background = GradientDrawable().apply { setColor(0xFF2563EB.toInt()); cornerRadius = 18 * dp; setStroke((3 * dp).toInt(), Color.WHITE) }
             }
             val lp = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),

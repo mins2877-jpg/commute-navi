@@ -5,54 +5,63 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>통근버스 노선 안내</title>
 <style>
-  :root { --bg:#0f1216; --card:#1a1f26; --line:#2a313b; --fg:#f2f4f7; --mute:#9aa4b2; --acc:#ffcc00; --ok:#3ecf8e; --warn:#ff6b5b; }
+  /* 신평관광 ERP 색 조합: 남색 상단, 파란 포인트, 밝은 회색 바탕, 흰 카드 */
+  :root { --navy:#0f172a; --bg:#f1f5f9; --card:#fff; --line:#e2e8f0; --fg:#0f172a; --mute:#64748b; --acc:#2563eb; --accbg:#eff6ff; --accline:#bfdbfe;
+          --ok:#059669; --okbg:#d1fae5; --warn:#dc2626; --warnbg:#fee2e2; --yel:#b45309; --yelbg:#fef3c7; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
-  header { position:sticky; top:0; z-index:5; background:#000; padding:14px 16px 12px; border-bottom:2px solid var(--acc); }
-  .route-name { font-size:15px; color:var(--mute); display:flex; gap:10px; align-items:center; }
-  .route-name a { color:var(--fg); text-decoration:none; font-size:20px; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  .brand { background:var(--navy); color:#fff; display:flex; align-items:center; gap:10px; padding:12px 16px 4px; font-weight:800; font-size:18px; }
+  .brand i { font-style:normal; width:36px; height:36px; border-radius:10px; background:var(--acc); display:flex; align-items:center; justify-content:center; font-size:20px; }
+  .brand small { font-size:12px; font-weight:700; color:#bfdbfe; border:1px solid #3b5bdb; background:#1e3a8a; border-radius:999px; padding:2px 8px; }
+  header { position:sticky; top:0; z-index:5; background:var(--navy); color:#fff; padding:10px 16px 14px; box-shadow:0 2px 8px rgba(15,23,42,.25); }
+  .route-name { font-size:15px; color:#cbd5e1; display:flex; gap:10px; align-items:center; }
+  .route-name a { color:#fff; text-decoration:none; font-size:22px; }
   .dep { display:flex; align-items:baseline; gap:12px; margin-top:2px; }
-  .dep-time { font-size:44px; font-weight:800; color:var(--acc); letter-spacing:-1px; }
-  .dep-left { font-size:17px; font-weight:600; }
-  .dep-left.late { color:var(--warn); }
-  main { padding:12px 12px 40px; }
-  .seg { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; opacity:.55; }
-  .seg.current { opacity:1; border-color:var(--acc); }
-  .seg.done { opacity:.35; }
-  .seg h2 { margin:0 0 8px; font-size:18px; display:flex; justify-content:space-between; }
+  .dep-time { font-size:42px; font-weight:800; color:#fff; letter-spacing:-1px; }
+  .dep-left { font-size:17px; font-weight:700; color:#93c5fd; }
+  .dep-left.late { color:#fca5a5; }
+  main { padding:14px 12px 40px; }
+  .seg { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; opacity:.6; }
+  .seg.current { opacity:1; border:2px solid var(--acc); background:var(--accbg); }
+  .seg.done { opacity:.45; }
+  .seg h2 { margin:0 0 8px; font-size:19px; display:flex; justify-content:space-between; align-items:center; }
+  .seg.current h2 { color:var(--acc); }
   .seg h2 small { color:var(--mute); font-weight:500; font-size:14px; }
   ol { margin:0 0 12px; padding-left:22px; }
-  li { padding:4px 0; font-size:17px; }
-  li .t { color:var(--mute); font-size:14px; margin-right:6px; }
-  li.end { font-weight:700; }
+  li { padding:5px 0; font-size:18px; border-bottom:1px solid var(--line); }
+  li:last-child { border-bottom:0; }
+  li .t { color:var(--acc); font-weight:700; font-size:15px; margin-right:6px; }
+  li.end { font-weight:800; }
   button { width:100%; border:0; border-radius:12px; padding:16px; font-size:19px; font-weight:800; cursor:pointer; }
-  .go { background:var(--acc); color:#000; }
-  .next { background:#2a313b; color:var(--fg); margin-top:8px; font-size:16px; padding:12px; }
-  .small { width:auto; margin-left:auto; padding:8px 12px; font-size:14px; background:#2a313b; color:var(--fg); }
+  .go { background:var(--acc); color:#fff; box-shadow:0 2px 6px rgba(37,99,235,.35); }
+  .next { background:#fff; color:var(--fg); border:1px solid var(--line); margin-top:8px; font-size:16px; padding:12px; }
+  .small { width:auto; margin-left:auto; padding:8px 12px; font-size:14px; background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.25); }
   .note { color:var(--mute); font-size:13px; line-height:1.5; padding:0 16px 30px; }
-  .badge { display:inline-block; background:var(--ok); color:#000; border-radius:6px; padding:1px 6px; font-size:12px; font-weight:700; }
+  .badge { display:inline-block; background:var(--okbg); color:var(--ok); border-radius:999px; padding:2px 8px; font-size:12px; font-weight:800; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .grid .route-card { margin-bottom:0; }
-  .login { max-width:420px; margin:30px auto; }
-  .login label { display:block; font-size:17px; margin:16px 0 6px; color:var(--mute); }
-  .login input { width:100%; font-size:24px; padding:14px; border-radius:12px; border:2px solid var(--line); background:#000; color:var(--fg); }
+  .login { max-width:420px; margin:20px auto; background:#fff; border:1px solid var(--line); border-radius:16px; padding:8px 18px 22px; }
+  .login label { display:block; font-size:17px; font-weight:700; margin:16px 0 6px; color:var(--fg); }
+  .login input { width:100%; font-size:24px; padding:14px; border-radius:12px; border:2px solid var(--line); background:#fff; color:var(--fg); }
   .login input:focus { border-color:var(--acc); outline:none; }
   .login .err { color:var(--warn); font-size:16px; min-height:24px; margin:12px 0; }
-  .route-card { display:block; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 16px; margin-bottom:10px; color:var(--fg); text-decoration:none; }
+  .route-card { display:block; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 16px; margin-bottom:10px; color:var(--fg); text-decoration:none; box-shadow:0 1px 2px rgba(15,23,42,.05); }
+  .route-card:active { border-color:var(--acc); background:var(--accbg); }
   .route-card b { font-size:18px; display:block; margin-top:4px; word-break:keep-all; line-height:1.3; }
   .route-card span { color:var(--mute); font-size:15px; }
-  .route-card .tm { color:var(--acc); font-weight:800; font-size:22px; }
-  .notice { background:#2b2410; border:1px solid #6b5a1c; border-left:5px solid var(--acc); border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:16px; line-height:1.55; white-space:pre-wrap; word-break:keep-all; }
+  .route-card .tm { color:var(--acc); font-weight:800; font-size:24px; }
+  .notice { background:var(--accbg); border:1px solid var(--accline); border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:17px; line-height:1.55; white-space:pre-wrap; word-break:keep-all; color:#1e3a8a; }
   .notice b { color:var(--acc); display:block; margin-bottom:4px; font-size:14px; }
-  #diag { display:none; background:#5a1d17; color:#fff; padding:10px 14px; font-size:14px; line-height:1.5; }
-  #pop { position:fixed; inset:0; background:rgba(0,0,0,.75); display:none; align-items:center; justify-content:center; z-index:20; padding:20px; }
-  #pop .box { background:var(--card); border:2px solid var(--acc); border-radius:18px; padding:22px 18px; width:100%; max-width:420px; text-align:center; }
+  #diag { display:none; background:var(--warnbg); color:var(--warn); padding:10px 14px; font-size:14px; line-height:1.5; font-weight:700; }
+  #pop { position:fixed; inset:0; background:rgba(15,23,42,.6); display:none; align-items:center; justify-content:center; z-index:20; padding:20px; }
+  #pop .box { background:#fff; border-radius:18px; padding:22px 18px; width:100%; max-width:420px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); }
   #pop h3 { margin:0 0 6px; font-size:26px; color:var(--acc); }
-  #pop p { margin:0 0 18px; font-size:17px; line-height:1.5; }
-  #toast { position:fixed; left:12px; right:12px; bottom:20px; background:var(--ok); color:#000; font-weight:800; padding:14px; border-radius:12px; text-align:center; display:none; z-index:9; }
+  #pop p { margin:0 0 18px; font-size:18px; line-height:1.5; }
+  #toast { position:fixed; left:12px; right:12px; bottom:20px; background:var(--ok); color:#fff; font-weight:800; padding:14px; border-radius:12px; text-align:center; display:none; z-index:9; }
 </style>
 </head>
 <body>
+<div class="brand"><i>🚌</i>신평관광 통근버스 <small>기사용</small></div>
 <header id="hdr"></header>
 <div id="diag"></div>
 <main id="main"></main>
@@ -81,7 +90,7 @@ function splitSegments(stops, maxVia) {
 // ===== 첫 화면: 노선 목록 =====
 function renderList() {
   ROUTE = null;
-  $("hdr").innerHTML = `<div class="dep"><span class="dep-time" style="font-size:28px">노선 선택</span>
+  $("hdr").innerHTML = `<div class="dep"><span class="dep-time" style="font-size:26px">노선 선택</span>
     ${ME && ME.role === "admin" ? `<a href="admin.html" class="small" style="text-decoration:none;border-radius:12px">관리</a>` : ""}
     <button class="small" id="logoutBtn" style="${ME && ME.role === "admin" ? "margin-left:6px" : ""}">로그아웃</button></div>
     <div class="route-name">${esc(ME ? ME.name : "")}님</div>`;
@@ -215,7 +224,7 @@ window.addEventListener("hashchange", route);
 let ME = null;
 function showLogin(err) {
   ROUTE = null;
-  $("hdr").innerHTML = `<div class="dep"><span class="dep-time" style="font-size:28px">통근버스 안내</span></div>`;
+  $("hdr").innerHTML = `<div class="dep"><span class="dep-time" style="font-size:26px">로그인</span></div>`;
   $("note").textContent = "";
   $("main").innerHTML = `<form class="login" id="lf">
     <label>아이디</label><input id="lid" autocomplete="username" autocapitalize="off" value="${esc(localStorage.getItem("lastId") || "")}">
