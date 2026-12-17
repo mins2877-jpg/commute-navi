@@ -5,23 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>통근버스 노선 안내</title>
 <style>
-  /* 신평관광 ERP 색 조합: 남색 상단, 파란 포인트, 밝은 회색 바탕, 흰 카드 */
-  :root { --navy:#0f172a; --bg:#f1f5f9; --card:#fff; --line:#e2e8f0; --fg:#0f172a; --mute:#64748b; --acc:#2563eb; --accbg:#eff6ff; --accline:#bfdbfe;
+  /* 신평관광 로고 색 조합: 빨강 상단, 빨강 포인트, 금색 강조, 밝은 회색 바탕, 흰 카드 */
+  :root { --navy:#C31F3A; --gold:#FACC15; --bg:#f1f5f9; --card:#fff; --line:#e2e8f0; --fg:#0f172a; --mute:#64748b; --acc:#C31F3A; --accbg:#fff1f2; --accline:#fecdd3;
           --ok:#059669; --okbg:#d1fae5; --warn:#dc2626; --warnbg:#fee2e2; --yel:#b45309; --yelbg:#fef3c7; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font-family:"Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
   .brand { background:var(--navy); color:#fff; display:flex; align-items:center; gap:10px; padding:12px 16px 4px; font-weight:800; font-size:18px; }
-  .brand .logo { background:#fff; border-radius:10px; padding:7px 10px; display:flex; align-items:center; }
+  .brand .logo { background:#fff; box-shadow:0 0 0 2px var(--gold); border-radius:10px; padding:7px 10px; display:flex; align-items:center; }
   .brand .logo img { height:18px; display:block; }
   .brand i { font-style:normal; width:36px; height:36px; border-radius:10px; background:var(--acc); display:flex; align-items:center; justify-content:center; font-size:20px; }
-  .brand small { font-size:12px; font-weight:700; color:#bfdbfe; border:1px solid #3b5bdb; background:#1e3a8a; border-radius:999px; padding:2px 8px; }
-  header { position:sticky; top:0; z-index:5; background:var(--navy); color:#fff; padding:10px 16px 14px; box-shadow:0 2px 8px rgba(15,23,42,.25); }
-  .route-name { font-size:15px; color:#cbd5e1; display:flex; gap:10px; align-items:center; }
+  .brand small { font-size:12px; font-weight:800; color:#713f12; border:1px solid var(--gold); background:var(--gold); border-radius:999px; padding:2px 8px; }
+  header { position:sticky; top:0; z-index:5; background:var(--navy); color:#fff; padding:10px 16px 14px; box-shadow:0 2px 8px rgba(120,10,30,.3); border-bottom:3px solid var(--gold); }
+  .route-name { font-size:15px; color:#fde2e6; display:flex; gap:10px; align-items:center; }
   .route-name a { color:#fff; text-decoration:none; font-size:22px; }
   .dep { display:flex; align-items:center; gap:10px; margin-top:2px; }
   .dep-time { white-space:nowrap; font-size:38px; font-weight:800; color:#fff; letter-spacing:-1px; }
-  .dep-left { white-space:nowrap; font-size:17px; font-weight:700; color:#93c5fd; }
-  .dep-left.late { color:#fca5a5; }
+  .dep-left { white-space:nowrap; font-size:17px; font-weight:800; color:#fde68a; }
+  .dep-left.late { color:#fff; text-decoration:underline; }
   main { padding:14px 12px 40px; }
   .seg { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; opacity:.6; }
   .seg.current { opacity:1; border:2px solid var(--acc); background:var(--accbg); }
@@ -35,9 +35,9 @@
   li .t { color:var(--acc); font-weight:700; font-size:15px; margin-right:6px; }
   li.end { font-weight:800; }
   button { width:100%; border:0; border-radius:12px; padding:16px; font-size:19px; font-weight:800; cursor:pointer; }
-  .go { background:var(--acc); color:#fff; box-shadow:0 2px 6px rgba(37,99,235,.35); }
+  .go { background:var(--acc); color:#fff; box-shadow:0 2px 6px rgba(195,31,58,.35); }
   .next { background:#fff; color:var(--fg); border:1px solid var(--line); margin-top:8px; font-size:16px; padding:12px; }
-  .small { white-space:nowrap; flex:none; width:auto; margin-left:auto; padding:8px 12px; font-size:14px; background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.25); }
+  .small { white-space:nowrap; flex:none; width:auto; margin-left:auto; padding:8px 12px; font-size:14px; background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.4); }
   .note { color:var(--mute); font-size:13px; line-height:1.5; padding:0 16px 30px; }
   .badge { display:inline-block; background:var(--okbg); color:var(--ok); border-radius:999px; padding:2px 8px; font-size:12px; font-weight:800; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -55,8 +55,8 @@
   .notice { background:var(--yelbg); border:1px solid #fcd34d; border-left:6px solid #f59e0b; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:18px; font-weight:800; line-height:1.55; white-space:pre-wrap; word-break:keep-all; color:#92400e; }
   .notice b { color:#b45309; display:block; margin-bottom:4px; font-size:15px; }
   #diag { display:none; background:var(--warnbg); color:var(--warn); padding:10px 14px; font-size:14px; line-height:1.5; font-weight:700; }
-  #pop { position:fixed; inset:0; background:rgba(15,23,42,.6); display:none; align-items:center; justify-content:center; z-index:20; padding:20px; }
-  #pop .box { background:#fff; border-radius:18px; padding:22px 18px; width:100%; max-width:420px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); }
+  #pop { position:fixed; inset:0; background:rgba(60,5,15,.6); display:none; align-items:center; justify-content:center; z-index:20; padding:20px; }
+  #pop .box { background:#fff; border-top:6px solid var(--gold); border-radius:18px; padding:22px 18px; width:100%; max-width:420px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); }
   #pop h3 { margin:0 0 6px; font-size:26px; color:var(--acc); }
   #pop p { margin:0 0 18px; font-size:18px; line-height:1.5; }
   #toast { position:fixed; left:12px; right:12px; bottom:20px; background:var(--ok); color:#fff; font-weight:800; padding:14px; border-radius:12px; text-align:center; display:none; z-index:9; }

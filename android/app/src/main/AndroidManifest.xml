@@ -18,7 +18,8 @@
 
     <application
         android:label="신평관광 통근버스"
-        android:icon="@drawable/ic_bus"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.AppCompat.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
