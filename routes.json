@@ -3,6 +3,7 @@
     "id": "gimpo-seoulcheongsa-am",
     "name": "서울청사(김포) 출근",
     "departure": "06:12",
+    "notice": "도착후 전표함에 전표 꼭!! 넣기!!\n내용은 전부 작성",
     "stops": [
       {
         "name": "김포구래E마트 버스정류장",
@@ -76,6 +77,7 @@
     "id": "rmxrjkd44",
     "name": "대덕",
     "departure": "07:00",
+    "notice": "",
     "stops": [
       {
         "name": "인천 계양구 계산동 998",
@@ -137,6 +139,7 @@
     "id": "rmxrjorah",
     "name": "김포중 등교",
     "departure": "07:00",
+    "notice": "",
     "stops": [
       {
         "name": "경기 김포시 풍무동 814",
