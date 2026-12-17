@@ -212,7 +212,8 @@ function tick() {
   const [h, m] = ROUTE.departure.split(":").map(Number);
   const dep = new Date(); dep.setHours(h, m, 0, 0);
   const diff = Math.round((dep - new Date()) / 60000);
-  el.textContent = diff > 0 ? `${diff}분 남음` : diff === 0 ? "지금 출발" : `${-diff}분 경과`;
+  // 출발 60분 전 ~ 출발 10분 후에만 표시
+  el.textContent = diff > 60 || diff < -10 ? "" : diff > 0 ? `${diff}분 남음` : diff === 0 ? "지금 출발" : `${-diff}분 경과`;
   el.className = "dep-left" + (diff < 0 ? " late" : "");
 }
 setInterval(tick, 15000);
