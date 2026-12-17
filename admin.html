@@ -301,13 +301,6 @@ async function gate() {
 async function openEditor() {
   $("gate").style.display = "none";
   ROUTES = await FB.loadRoutes();
-  if (!ROUTES.length) {
-    // 처음: 예전 공개 파일(routes.json)에 있던 노선을 가져옴
-    try {
-      const old = await (await fetch("routes.json?t=" + Date.now())).json();
-      if (old.length && confirm(`예전 노선 ${old.length}개를 가져올까요?`)) { ROUTES = old; await FB.saveRoutes(cleanRoutes(), []); msg("예전 노선을 옮겼습니다."); }
-    } catch (e) {}
-  }
   ROUTES.sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.departure.localeCompare(b.departure));
   fillSelect(); pick(0);
 }
