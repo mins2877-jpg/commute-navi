@@ -40,6 +40,10 @@
   .notice { background:#2b2410; border:1px solid #6b5a1c; border-left:5px solid var(--acc); border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:16px; line-height:1.55; white-space:pre-wrap; word-break:keep-all; }
   .notice b { color:var(--acc); display:block; margin-bottom:4px; font-size:14px; }
   #diag { display:none; background:#5a1d17; color:#fff; padding:10px 14px; font-size:14px; line-height:1.5; }
+  #pop { position:fixed; inset:0; background:rgba(0,0,0,.75); display:none; align-items:center; justify-content:center; z-index:20; padding:20px; }
+  #pop .box { background:var(--card); border:2px solid var(--acc); border-radius:18px; padding:22px 18px; width:100%; max-width:420px; text-align:center; }
+  #pop h3 { margin:0 0 6px; font-size:26px; color:var(--acc); }
+  #pop p { margin:0 0 18px; font-size:17px; line-height:1.5; }
   #toast { position:fixed; left:12px; right:12px; bottom:20px; background:var(--ok); color:#000; font-weight:800; padding:14px; border-radius:12px; text-align:center; display:none; z-index:9; }
 </style>
 </head>
@@ -49,6 +53,9 @@
 <main id="main"></main>
 <div class="note" id="note"></div>
 <div id="toast"></div>
+<div id="pop"><div class="box"><h3 id="popT"></h3><p id="popB"></p>
+  <button class="go" id="popGo">▶ 다음 구간 안내 시작</button>
+  <button class="next" id="popNo">닫기</button></div></div>
 <script src="config.js"></script>
 <script>
 let ROUTES = [], ROUTE = null, segs = [], cur = 0, stateKey = "";
@@ -162,14 +169,24 @@ function launch(seg) {
 
 // 내비에서 돌아왔을 때 현재 구간 끝 정류장 근처면 다음 구간으로 자동 전환
 function checkArrival() {
+  if (IN_APP) return; // 앱은 운행 서비스가 처리
   if (!ROUTE || cur >= segs.length - 1 || !navigator.geolocation) return;
   const end = segs[cur][segs[cur].length - 1];
   if (!end.lat) return;
   navigator.geolocation.getCurrentPosition(p => {
     const d = distM({ lat: p.coords.latitude, lng: p.coords.longitude }, end);
-    if (d <= APP.ARRIVE_RADIUS_M) { const done = cur + 1; setCur(cur + 1); toast(`${done}구간 도착 → ${done + 1}구간으로 넘어갔습니다`); }
+    if (d <= APP.ARRIVE_RADIUS_M && $("pop").style.display !== "flex") {
+      const done = cur + 1; setCur(cur + 1);
+      const seg = segs[cur], first = seg[1] || seg[seg.length - 1];
+      $("popT").textContent = `${done}구간 도착!`;
+      $("popB").innerHTML = `${done + 1}구간 첫 정류장<br><b>${esc(first.name)}</b>${first.time ? ` · 출발 ${esc(first.time)}` : ""}`;
+      $("pop").style.display = "flex";
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    }
   }, () => {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
 }
+$("popGo").onclick = () => { $("pop").style.display = "none"; launch(segs[cur]); };
+$("popNo").onclick = () => { $("pop").style.display = "none"; };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkArrival(); });
 setInterval(() => { if (!document.hidden) checkArrival(); }, 30000);
 
