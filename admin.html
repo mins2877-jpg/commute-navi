@@ -106,10 +106,11 @@ function fillSelect() {
 function pick(i) {
   R = ROUTES[i] || null; selIdx = -1; $("results").innerHTML = "";
   $("rname").value = R ? R.name : ""; $("rdep").value = R ? R.departure : ""; $("rnotice").value = R ? (R.notice || "") : "";
-  if (R) geocodeStops(R.stops, () => { draw(true); });
+  if (R && window.kakao && kakao.maps && kakao.maps.services) geocodeStops(R.stops, () => { draw(true); });
   draw(true);
 }
 function draw(fit) {
+  if (!map) { if (R) renderList(); return; }
   markers.forEach(m => m.setMap(null)); labels.forEach(l => l.setMap(null)); markers = []; labels = [];
   if (line) line.setMap(null);
   if (!R) { $("list").innerHTML = ""; return; }
@@ -303,8 +304,9 @@ loadKakao(() => {
   map = new kakao.maps.Map($("map"), { center: new kakao.maps.LatLng(37.6, 126.75), level: 7 });
   geocoder = new kakao.maps.services.Geocoder(); places = new kakao.maps.services.Places();
   kakao.maps.event.addListener(map, "click", e => addOrMove(e.latLng.getLat(), e.latLng.getLng()));
-  gate();
+  if (ME && ROUTES.length) pick(0);
 }, t => msg(t, true));
+gate().catch(e => { $("gerr").textContent = "오류: " + e.message; });
 </script>
 </body>
 </html>

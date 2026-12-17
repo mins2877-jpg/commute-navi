@@ -221,7 +221,8 @@ function showLogin(err) {
     <label>아이디</label><input id="lid" autocomplete="username" autocapitalize="off" value="${esc(localStorage.getItem("lastId") || "")}">
     <label>비밀번호 (숫자)</label><input id="lpw" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password">
     <div class="err" id="lerr">${esc(err || "")}</div>
-    <button class="go" type="submit">로그인</button></form>`;
+    <button class="go" type="submit">로그인</button>
+    <p style="text-align:center;margin-top:30px"><a href="admin.html" style="color:var(--mute);font-size:14px">관리자 화면</a></p></form>`;
   $(localStorage.getItem("lastId") ? "lpw" : "lid").focus();
   $("lf").onsubmit = async e => {
     e.preventDefault(); $("lerr").textContent = "확인 중…";
