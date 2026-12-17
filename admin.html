@@ -36,6 +36,8 @@
 <div class="bar">
   <a href="./" style="text-decoration:none">← 기사 화면</a>
   <select id="sel"></select>
+  <button id="up" title="기사 화면에서 앞으로">▲ 앞으로</button>
+  <button id="down" title="기사 화면에서 뒤로">▼ 뒤로</button>
   <button id="add">+ 새 노선</button>
   <input id="rname" placeholder="노선 이름" style="width:200px">
   <input id="rdep" type="time" title="출발시간">
@@ -100,7 +102,7 @@ function touch() { dirty = true; msg("저장하지 않은 변경이 있습니다
 window.onbeforeunload = () => dirty ? "저장하지 않은 변경이 있습니다." : undefined;
 
 function fillSelect() {
-  $("sel").innerHTML = ROUTES.map((r, i) => `<option value="${i}">${esc(r.departure)} ${esc(r.name)}</option>`).join("");
+  $("sel").innerHTML = ROUTES.map((r, i) => `<option value="${i}">${i + 1}. ${esc(r.departure)} ${esc(r.name)}</option>`).join("");
   if (R) $("sel").value = ROUTES.indexOf(R);
 }
 function pick(i) {
@@ -198,6 +200,15 @@ function search() {
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
 $("qbtn").onclick = search;
 
+// 노선 순서 = 기사 화면 목록 순서 (왼쪽 위부터)
+function moveRoute(d) {
+  if (!R) return; const i = ROUTES.indexOf(R), j = i + d;
+  if (j < 0 || j >= ROUTES.length) return;
+  [ROUTES[i], ROUTES[j]] = [ROUTES[j], ROUTES[i]]; fillSelect(); touch();
+  msg(`순서를 바꿨습니다 (${j + 1}번째). 저장을 눌러야 기사 화면에 반영됩니다.`, true);
+}
+$("up").onclick = () => moveRoute(-1);
+$("down").onclick = () => moveRoute(1);
 $("sel").onchange = e => pick(+e.target.value);
 $("rname").onchange = e => { if (R) { R.name = e.target.value.trim(); fillSelect(); touch(); } };
 $("rnotice").oninput = e => { if (R) { R.notice = e.target.value; touch(); } };
@@ -216,7 +227,7 @@ $("del").onclick = () => {
 
 let removed = [];
 function cleanRoutes() {
-  return ROUTES.map(r => ({ id: r.id, name: r.name, departure: r.departure, notice: (r.notice || "").trim(),
+  return ROUTES.map((r, k) => ({ id: r.id, name: r.name, departure: r.departure, notice: (r.notice || "").trim(), order: k,
     stops: r.stops.map(s => { const o = { name: s.name, time: s.time || "" }; if (s.lat) { o.lat = +(+s.lat).toFixed(6); o.lng = +(+s.lng).toFixed(6); } return o; }) }));
 }
 function checkBeforeSave() {
@@ -297,7 +308,7 @@ async function openEditor() {
       if (old.length && confirm(`예전 노선 ${old.length}개를 가져올까요?`)) { ROUTES = old; await FB.saveRoutes(cleanRoutes(), []); msg("예전 노선을 옮겼습니다."); }
     } catch (e) {}
   }
-  ROUTES.sort((a, b) => a.departure.localeCompare(b.departure));
+  ROUTES.sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.departure.localeCompare(b.departure));
   fillSelect(); pick(0);
 }
 loadKakao(() => {

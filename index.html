@@ -86,7 +86,7 @@ function renderList() {
     <button class="small" id="logoutBtn" style="${ME && ME.role === "admin" ? "margin-left:6px" : ""}">로그아웃</button></div>
     <div class="route-name">${esc(ME ? ME.name : "")}님</div>`;
   $("logoutBtn").onclick = async () => { if (confirm("로그아웃할까요?")) { await logout(); location.hash = ""; showLogin(); } };
-  const sorted = [...ROUTES].sort((a, b) => a.departure.localeCompare(b.departure));
+  const sorted = [...ROUTES].sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.departure.localeCompare(b.departure));
   $("main").innerHTML = sorted.length ? `<div class="grid">${sorted.map(r => `<a class="route-card" href="#${encodeURIComponent(r.id)}">
       <span class="tm">${esc(r.departure)}</span><b>${esc(r.name)}</b></a>`).join("")}</div>`
     : "<p>등록된 노선이 없습니다. 노선 관리에서 추가하세요.</p>";
