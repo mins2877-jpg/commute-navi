@@ -9,7 +9,8 @@
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
   header { position:sticky; top:0; z-index:5; background:#000; padding:14px 16px 12px; border-bottom:2px solid var(--acc); }
-  .route-name { font-size:15px; color:var(--mute); }
+  .route-name { font-size:15px; color:var(--mute); display:flex; gap:10px; align-items:center; }
+  .route-name a { color:var(--fg); text-decoration:none; font-size:20px; }
   .dep { display:flex; align-items:baseline; gap:12px; margin-top:2px; }
   .dep-time { font-size:44px; font-weight:800; color:var(--acc); letter-spacing:-1px; }
   .dep-left { font-size:17px; font-weight:600; }
@@ -22,153 +23,136 @@
   .seg h2 small { color:var(--mute); font-weight:500; font-size:14px; }
   ol { margin:0 0 12px; padding-left:22px; }
   li { padding:4px 0; font-size:17px; }
-  li .t { color:var(--mute); font-size:14px; margin-left:6px; }
+  li .t { color:var(--mute); font-size:14px; margin-right:6px; }
   li.end { font-weight:700; }
   button { width:100%; border:0; border-radius:12px; padding:16px; font-size:19px; font-weight:800; cursor:pointer; }
   .go { background:var(--acc); color:#000; }
   .next { background:#2a313b; color:var(--fg); margin-top:8px; font-size:16px; padding:12px; }
-  .note { color:var(--mute); font-size:13px; line-height:1.5; margin-top:16px; }
+  .small { width:auto; margin-left:auto; padding:8px 12px; font-size:14px; background:#2a313b; color:var(--fg); }
+  .note { color:var(--mute); font-size:13px; line-height:1.5; padding:0 16px 30px; }
   .badge { display:inline-block; background:var(--ok); color:#000; border-radius:6px; padding:1px 6px; font-size:12px; font-weight:700; }
+  .route-card { display:block; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 16px; margin-bottom:10px; color:var(--fg); text-decoration:none; }
+  .route-card b { font-size:20px; display:block; }
+  .route-card span { color:var(--mute); font-size:15px; }
+  .route-card .tm { color:var(--acc); font-weight:800; font-size:18px; }
+  #diag { display:none; background:#5a1d17; color:#fff; padding:10px 14px; font-size:14px; line-height:1.5; }
+  #toast { position:fixed; left:12px; right:12px; bottom:20px; background:var(--ok); color:#000; font-weight:800; padding:14px; border-radius:12px; text-align:center; display:none; z-index:9; }
 </style>
 </head>
 <body>
-<header>
-  <div class="route-name" id="routeName"></div>
-  <div class="dep"><span class="dep-time" id="depTime"></span><span class="dep-left" id="depLeft"></span>
-    <button id="reset" style="margin-left:auto;width:auto;padding:8px 12px;font-size:14px;background:#2a313b;color:#f2f4f7">처음부터</button></div>
-</header>
-<div id="diag" style="display:none;background:#5a1d17;color:#fff;padding:10px 14px;font-size:14px;line-height:1.5"></div>
-<main id="segs"></main>
-<div class="note" style="padding:0 16px 30px">
-  경유지가 많은 노선은 카카오내비 제한(경유지 최대 3개)에 맞춰 구간으로 자동으로 나눴습니다.
-  구간 도착 후 이 화면으로 돌아와 <b>다음 구간</b>을 누르면 이어서 안내합니다. 다른 구간을 누르면 그 구간으로 바로 갈 수 있고, 진행 상태는 날짜가 바뀌면 처음으로 돌아갑니다.
-  속도카메라·음성안내는 카카오내비가 그대로 해줍니다.
-</div>
-
+<header id="hdr"></header>
+<div id="diag"></div>
+<main id="main"></main>
+<div class="note" id="note"></div>
+<div id="toast"></div>
+<script src="config.js"></script>
 <script>
-// ===== 노선 데이터 (관리자가 노선별로 채움. 나중에는 ERP에서 불러오기) =====
-const ROUTE = {
-  id: "gimpo-seoulcheongsa-am",
-  name: "서울청사(김포) 출근",
-  departure: "06:12",
-  stops: [ // 순서대로. lat/lng(WGS84)를 비워 두면 카카오 장소검색으로 이름에서 좌표를 찾음 (JS 키 필요)
-    { name: "김포구래E마트 버스정류장",          time: "06:12" },
-    { name: "경남아너스빌APT정류장",             time: "06:15" },
-    { name: "고창마을KCC버스정류장",             time: "06:22" },
-    { name: "장기상가 농협은행 앞",              time: "06:25" },
-    { name: "한강로입구 사거리",                 time: "06:27" },
-    { name: "장기사거리.수정마을 버스정류장",     time: "06:28" },
-    { name: "걸포북변역2번출구",                 time: "06:34" },
-    { name: "풍년마을육교 앞 직행버스정류장",     time: "06:39" },
-    { name: "트레이더스 택시정류장",             time: "06:44" },
-    { name: "고촌 정관장 택시정류장",            time: "06:50" },
-    { name: "정부서울청사",                      time: "07:55" }
-  ]
-};
-const KAKAO_JS_KEY = "2f7e74dd2c6db2a52c74ba25e2c28050"; // 카카오 개발자센터 JavaScript 키 (도메인 등록 필요). 비어 있으면 카카오맵 앱 링크로 대체.
-const MAX_VIA = KAKAO_JS_KEY ? 3 : 2; // 카카오내비 SDK 3개, 카카오맵 앱 링크는 2개로 안전하게
-
-// ===== 구간 나누기: 각 구간 = 시작점 + 경유지 MAX_VIA개 + 끝점. 끝점이 다음 구간의 시작점 =====
-function splitSegments(stops, maxVia) {
-  const segs = []; let i = 0;
-  while (i < stops.length - 1) {
-    const end = Math.min(i + maxVia + 1, stops.length - 1);
-    segs.push(stops.slice(i, end + 1));
-    i = end;
-  }
-  return segs;
-}
-const segs = splitSegments(ROUTE.stops, MAX_VIA);
-const stateKey = "seg:" + ROUTE.id + ":" + new Date().toLocaleDateString("ko-KR"); // 날짜가 바뀌면 1구간부터
-let cur = Number(localStorage.getItem(stateKey) || 0);
-
-// 좌표 없는 정류장은 카카오 장소검색으로 찾고 폰에 저장 (검색어는 김포 지역 기준, 마지막 도착지는 그대로)
+let ROUTES = [], ROUTE = null, segs = [], cur = 0, stateKey = "";
+const $ = id => document.getElementById(id);
 window.onerror = (m, src, line) => diag("오류: " + m + " (" + (src||"").split("/").pop() + ":" + line + ")");
-function diag(msg) { const d = document.getElementById("diag"); d.style.display = "block"; d.textContent = msg; }
-function geocodeAll() {
-  if (!kakao.maps.services) { diag("카카오 위치검색(services) 기능을 불러오지 못했습니다."); return; }
-  const ps = new kakao.maps.services.Places();
-  ROUTE.stops.forEach((st, i) => {
-    if (st.lat) return;
-    const ck = "geo:" + st.name, c = localStorage.getItem(ck);
-    if (c) { Object.assign(st, JSON.parse(c)); return; }
-    const q = (i < ROUTE.stops.length - 1 ? "김포 " : "") + st.name.replace(/버스정류장|택시정류장|정류장/g, "").trim();
-    ps.keywordSearch(q, (data, status) => {
-      if (status !== kakao.maps.services.Status.OK) { st.notFound = true; if (status === kakao.maps.services.Status.ERROR) diag("위치검색 오류: 카카오맵 사용 설정을 확인하세요."); render(); return; }
-      const g = { lat: +data[0].y, lng: +data[0].x, found: data[0].place_name };
-      Object.assign(st, g); localStorage.setItem(ck, JSON.stringify(g)); render();
-    });
-  });
+function diag(msg) { $("diag").style.display = "block"; $("diag").textContent = msg; }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => t.style.display = "none", 4000); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]); }
+
+// ===== 구간 나누기: 시작점 + 경유지 MAX_VIA개 + 끝점. 끝점이 다음 구간의 시작점 =====
+function splitSegments(stops, maxVia) {
+  const out = []; let i = 0;
+  while (i < stops.length - 1) { const e = Math.min(i + maxVia + 1, stops.length - 1); out.push(stops.slice(i, e + 1)); i = e; }
+  return out;
 }
 
-function launch(seg) {
-  const missing = seg.filter(s => !s.lat);
-  if (missing.length) { alert("좌표가 없는 정류장이 있습니다:\n" + missing.map(s => s.name).join("\n")); return; }
-  const dest = seg[seg.length - 1], vias = seg.slice(1, -1);
-  if (KAKAO_JS_KEY && window.Kakao) {
-    Kakao.Navi.start({ name: dest.name, x: dest.lng, y: dest.lat, coordType: "wgs84",
-      vehicleType: 3, // 대형 승합/버스 계열 차종 (노선 차량에 맞게 조정)
-      viaPoints: vias.map(v => ({ name: v.name, x: v.lng, y: v.lat })) });
-  } else {
-    const p = new URLSearchParams();
-    p.set("sp", seg[0].lat + "," + seg[0].lng);
-    if (vias[0]) { p.set("vp", vias[0].lat + "," + vias[0].lng); p.set("vn", vias[0].name); }
-    if (vias[1]) p.set("vp2", vias[1].lat + "," + vias[1].lng);
-    p.set("ep", dest.lat + "," + dest.lng); p.set("by", "CAR");
-    location.href = "kakaomap://route?" + p.toString();
-  }
+// ===== 첫 화면: 노선 목록 =====
+function renderList() {
+  ROUTE = null;
+  $("hdr").innerHTML = `<div class="dep"><span class="dep-time" style="font-size:28px">노선 선택</span>
+    <a href="admin.html" class="small" style="text-decoration:none;border-radius:12px">노선 관리</a></div>`;
+  const sorted = [...ROUTES].sort((a, b) => a.departure.localeCompare(b.departure));
+  $("main").innerHTML = sorted.map(r => `<a class="route-card" href="#${encodeURIComponent(r.id)}">
+      <span class="tm">${esc(r.departure)}</span> <b>${esc(r.name)}</b>
+      <span>${esc(r.stops[0]?.name || "")} → ${esc(r.stops[r.stops.length-1]?.name || "")} · 정류장 ${r.stops.length}곳</span></a>`).join("")
+    || "<p>등록된 노선이 없습니다. 노선 관리에서 추가하세요.</p>";
+  $("note").textContent = "";
 }
 
+// ===== 노선 화면 =====
+function openRoute(id) {
+  ROUTE = ROUTES.find(r => r.id === id);
+  if (!ROUTE) { location.hash = ""; return; }
+  segs = splitSegments(ROUTE.stops, APP.MAX_VIA);
+  stateKey = "seg:" + ROUTE.id + ":" + new Date().toLocaleDateString("ko-KR"); // 날짜가 바뀌면 1구간부터
+  cur = Math.min(Number(localStorage.getItem(stateKey) || 0), segs.length - 1);
+  $("hdr").innerHTML = `<div class="route-name"><a href="#">←</a><span>${esc(ROUTE.name)}</span></div>
+    <div class="dep"><span class="dep-time">출발 ${esc(ROUTE.departure)}</span><span class="dep-left" id="depLeft"></span>
+    <button class="small" id="reset">처음부터</button></div>`;
+  $("reset").onclick = () => { if (confirm("1구간부터 다시 시작할까요?")) setCur(0); };
+  $("note").innerHTML = `노선을 카카오내비 제한(경유지 최대 ${APP.MAX_VIA}개)에 맞춰 구간으로 나눴습니다.
+    구간 도착 후 이 화면으로 돌아오면, 끝 정류장 근처(${APP.ARRIVE_RADIUS_M}m)일 때 자동으로 다음 구간으로 넘어갑니다.
+    다른 구간을 누르면 그 구간으로 바로 갈 수 있습니다. 속도카메라·음성안내는 카카오내비가 해 줍니다.`;
+  render(); tick();
+  if (window.kakao && kakao.maps && kakao.maps.services) geocodeStops(ROUTE.stops, render);
+  checkArrival();
+}
 function setCur(n) { cur = n; localStorage.setItem(stateKey, cur); render(); scrollTo(0, 0); }
 
 function render() {
-  document.getElementById("routeName").textContent = ROUTE.name;
-  document.getElementById("depTime").textContent = "출발 " + ROUTE.departure;
-  const box = document.getElementById("segs"); box.innerHTML = "";
+  if (!ROUTE) return;
+  const box = $("main"); box.innerHTML = "";
   segs.forEach((seg, n) => {
     const el = document.createElement("section");
     el.className = "seg" + (n === cur ? " current" : n < cur ? " done" : "");
     el.innerHTML = `<h2><span>${n+1}구간 ${n < cur ? '<span class="badge">완료</span>' : ''}</span><small>${segs.length}구간 중</small></h2>
-      <ol start="1">${seg.map((s,k) => `<li class="${k===seg.length-1?'end':''}">${s.time?`<span class="t" style="margin:0 6px 0 0">${s.time}</span>`:''}${s.name}${s.notFound?' <span style="color:var(--warn)">(위치 못 찾음)</span>':''}</li>`).join("")}</ol>`;
+      <ol>${seg.map((s,k) => `<li class="${k===seg.length-1?'end':''}">${s.time?`<span class="t">${esc(s.time)}</span>`:''}${esc(s.name)}${s.notFound?' <span style="color:var(--warn)">(위치 못 찾음)</span>':''}</li>`).join("")}</ol>`;
     if (n === cur) {
       const go = document.createElement("button"); go.className = "go"; go.textContent = "▶ 내비 안내 시작";
       go.onclick = () => launch(seg); el.appendChild(go);
       if (n < segs.length - 1) {
         const nx = document.createElement("button"); nx.className = "next"; nx.textContent = "이 구간 도착 → 다음 구간";
-        nx.onclick = () => setCur(cur + 1);
-        el.appendChild(nx);
+        nx.onclick = () => setCur(cur + 1); el.appendChild(nx);
       }
-    }
-    if (n !== cur) { el.style.cursor = "pointer"; el.onclick = () => setCur(n); }
+    } else { el.style.cursor = "pointer"; el.onclick = () => setCur(n); }
     box.appendChild(el);
   });
-  tick();
 }
 
+function launch(seg) {
+  const missing = seg.filter(s => !s.lat);
+  if (missing.length) { alert("좌표가 없는 정류장이 있습니다:\n" + missing.map(s => s.name).join("\n") + "\n\n노선 관리에서 위치를 지정해 주세요."); return; }
+  if (!window.Kakao || !Kakao.Navi) { alert("카카오 SDK가 아직 준비되지 않았습니다. 잠시 후 다시 눌러 주세요."); return; }
+  const dest = seg[seg.length - 1], vias = seg.slice(1, -1);
+  Kakao.Navi.start({ name: dest.name, x: dest.lng, y: dest.lat, coordType: "wgs84",
+    vehicleType: 3, // 대형 승합(버스)
+    viaPoints: vias.map(v => ({ name: v.name, x: v.lng, y: v.lat })) });
+}
+
+// 내비에서 돌아왔을 때 현재 구간 끝 정류장 근처면 다음 구간으로 자동 전환
+function checkArrival() {
+  if (!ROUTE || cur >= segs.length - 1 || !navigator.geolocation) return;
+  const end = segs[cur][segs[cur].length - 1];
+  if (!end.lat) return;
+  navigator.geolocation.getCurrentPosition(p => {
+    const d = distM({ lat: p.coords.latitude, lng: p.coords.longitude }, end);
+    if (d <= APP.ARRIVE_RADIUS_M) { const done = cur + 1; setCur(cur + 1); toast(`${done}구간 도착 → ${done + 1}구간으로 넘어갔습니다`); }
+  }, () => {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkArrival(); });
+setInterval(() => { if (!document.hidden) checkArrival(); }, 30000);
+
 function tick() {
+  const el = $("depLeft"); if (!ROUTE || !el) return;
   const [h, m] = ROUTE.departure.split(":").map(Number);
   const dep = new Date(); dep.setHours(h, m, 0, 0);
   const diff = Math.round((dep - new Date()) / 60000);
-  const el = document.getElementById("depLeft");
   el.textContent = diff > 0 ? `${diff}분 남음` : diff === 0 ? "지금 출발" : `${-diff}분 경과`;
   el.className = "dep-left" + (diff < 0 ? " late" : "");
 }
 setInterval(tick, 15000);
 
-if (KAKAO_JS_KEY) {
-  const s = document.createElement("script");
-  s.src = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js";
-  s.onload = () => Kakao.init(KAKAO_JS_KEY);
-  document.head.appendChild(s);
-  const m = document.createElement("script");
-  m.src = "https://dapi.kakao.com/v2/maps/sdk.js?appkey=" + KAKAO_JS_KEY + "&libraries=services&autoload=false";
-  m.onload = () => { try { kakao.maps.load(geocodeAll); } catch (e) { diag("카카오 지도 초기화 실패: " + e.message); } };
-  m.onerror = () => diag("카카오 지도 SDK를 불러오지 못했습니다. 카카오 개발자센터에서 ① 플랫폼 Web에 https://mins2877-jpg.github.io 등록 ② 카카오맵 사용 설정 ON 을 확인하세요.");
-  setTimeout(() => { if (!window.kakao || !kakao.maps || !kakao.maps.services) diag("카카오 지도 위치검색이 아직 준비되지 않았습니다(도메인 등록·카카오맵 사용 설정 확인 필요)."); }, 8000);
-  document.head.appendChild(m);
-}
-document.getElementById("reset").onclick = () => { if (confirm("1구간부터 다시 시작할까요?")) setCur(0); };
-render();
+function route() { const id = decodeURIComponent(location.hash.slice(1)); id ? openRoute(id) : renderList(); }
+window.addEventListener("hashchange", route);
+
+fetch("routes.json?t=" + Date.now()).then(r => r.json()).then(data => { ROUTES = data; route(); })
+  .catch(e => diag("노선 목록(routes.json)을 불러오지 못했습니다: " + e.message));
+loadKakao(() => { if (ROUTE) geocodeStops(ROUTE.stops, render); }, diag);
 </script>
 </body>
 </html>
