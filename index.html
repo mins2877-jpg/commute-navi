@@ -35,6 +35,8 @@
   .route-card b { font-size:20px; display:block; }
   .route-card span { color:var(--mute); font-size:15px; }
   .route-card .tm { color:var(--acc); font-weight:800; font-size:18px; }
+  .notice { background:#2b2410; border:1px solid #6b5a1c; border-left:5px solid var(--acc); border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:16px; line-height:1.55; white-space:pre-wrap; word-break:keep-all; }
+  .notice b { color:var(--acc); display:block; margin-bottom:4px; font-size:14px; }
   #diag { display:none; background:#5a1d17; color:#fff; padding:10px 14px; font-size:14px; line-height:1.5; }
   #toast { position:fixed; left:12px; right:12px; bottom:20px; background:var(--ok); color:#000; font-weight:800; padding:14px; border-radius:12px; text-align:center; display:none; z-index:9; }
 </style>
@@ -97,6 +99,10 @@ function setCur(n) { cur = n; localStorage.setItem(stateKey, cur); render(); scr
 function render() {
   if (!ROUTE) return;
   const box = $("main"); box.innerHTML = "";
+  if (ROUTE.notice && ROUTE.notice.trim()) {
+    const nt = document.createElement("div"); nt.className = "notice";
+    nt.innerHTML = "<b>📢 공지사항</b>" + esc(ROUTE.notice.trim()); box.appendChild(nt);
+  }
   segs.forEach((seg, n) => {
     const el = document.createElement("section");
     el.className = "seg" + (n === cur ? " current" : n < cur ? " done" : "");

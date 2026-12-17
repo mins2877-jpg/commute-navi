@@ -53,6 +53,10 @@
   <div id="side">
     <div class="help">지도를 <b>클릭</b>하면 정류장이 순서대로 추가됩니다. 마커는 <b>끌어서</b> 위치를 옮길 수 있고, 목록에서 이름·시간·순서를 고칩니다.
       빨간 번호는 위치가 없는 정류장입니다. 번호를 누른 뒤 지도를 클릭하면 그 정류장 위치가 바뀝니다.</div>
+    <div style="padding:8px 10px;border-bottom:1px solid #eee">
+      <b style="font-size:13px">📢 공지사항</b> <small style="color:#777">(기사 화면 맨 위에 보입니다. 출발지 주소, 유의사항 등)</small>
+      <textarea id="rnotice" rows="4" style="width:100%;margin-top:4px;padding:6px;border:1px solid #c3c8cf;border-radius:6px;font-size:14px;font-family:inherit" placeholder="예) 출발지: 김포시 구래동 ○○ 이마트 앞 버스정류장&#10;- 06:05까지 도착 대기&#10;- 장기사거리 정류장은 공사 중이라 10m 앞에 정차"></textarea>
+    </div>
     <div id="msg"></div>
     <div id="results"></div>
     <div id="list"></div>
@@ -73,7 +77,7 @@ function fillSelect() {
 }
 function pick(i) {
   R = ROUTES[i] || null; selIdx = -1; $("results").innerHTML = "";
-  $("rname").value = R ? R.name : ""; $("rdep").value = R ? R.departure : "";
+  $("rname").value = R ? R.name : ""; $("rdep").value = R ? R.departure : ""; $("rnotice").value = R ? (R.notice || "") : "";
   if (R) geocodeStops(R.stops, () => { draw(true); });
   draw(true);
 }
@@ -167,6 +171,7 @@ $("qbtn").onclick = search;
 
 $("sel").onchange = e => pick(+e.target.value);
 $("rname").onchange = e => { if (R) { R.name = e.target.value.trim(); fillSelect(); touch(); } };
+$("rnotice").oninput = e => { if (R) { R.notice = e.target.value; touch(); } };
 $("rdep").onchange = e => { if (R) { R.departure = e.target.value; fillSelect(); touch(); } };
 $("add").onclick = () => {
   const name = prompt("새 노선 이름 (예: ○○전자 출근 2호차)"); if (!name) return;
@@ -181,7 +186,7 @@ $("del").onclick = () => {
 };
 
 function cleanJSON() {
-  const out = ROUTES.map(r => ({ id: r.id, name: r.name, departure: r.departure,
+  const out = ROUTES.map(r => ({ id: r.id, name: r.name, departure: r.departure, notice: (r.notice || "").trim(),
     stops: r.stops.map(s => { const o = { name: s.name, time: s.time || "" }; if (s.lat) { o.lat = +(+s.lat).toFixed(6); o.lng = +(+s.lng).toFixed(6); } return o; }) }));
   return JSON.stringify(out, null, 2) + "\n";
 }
