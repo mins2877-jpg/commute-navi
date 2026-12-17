@@ -41,8 +41,9 @@
   <input id="rdep" type="time" title="출발시간">
   <button id="del" class="dan">노선 삭제</button>
   <span style="flex:1"></span>
-  <button id="dl">routes.json 내려받기</button>
-  <button id="save" class="pri">저장(바로 반영)</button>
+  <button id="save" class="pri">노선 저장</button>
+  <button id="staffBtn">👤 직원 관리</button>
+  <button id="outBtn">로그아웃</button>
 </div>
 <div class="bar">
   <input id="q" placeholder="장소·정류장 검색 후 Enter (예: 김포 걸포북변역)" style="flex:1;min-width:200px">
@@ -62,8 +63,35 @@
     <div id="list"></div>
   </div>
 </div>
+<div id="gate" style="position:fixed;inset:0;background:#fff;z-index:50;display:flex;align-items:center;justify-content:center">
+  <form id="gf" style="width:320px">
+    <h2 id="gtitle">관리자 로그인</h2>
+    <p id="ghelp" style="color:#555;font-size:14px"></p>
+    <div id="gname" style="display:none"><label>이름</label><input id="gn" style="width:100%;padding:10px;font-size:17px;margin:4px 0 10px"></div>
+    <label>아이디</label><input id="gi" autocapitalize="off" style="width:100%;padding:10px;font-size:17px;margin:4px 0 10px">
+    <label>비밀번호 (숫자 4~8자리)</label><input id="gp" type="password" inputmode="numeric" style="width:100%;padding:10px;font-size:17px;margin:4px 0 10px">
+    <div id="gerr" style="color:#b91c1c;min-height:22px"></div>
+    <button class="pri" style="width:100%;padding:12px;font-size:16px">확인</button>
+  </form>
+</div>
+<div id="staff" style="position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:40;display:none;align-items:flex-start;justify-content:center;overflow:auto">
+  <div style="background:#fff;margin:40px 10px;padding:16px;border-radius:10px;width:100%;max-width:720px">
+    <div style="display:flex;align-items:center"><h3 style="margin:0">직원 관리</h3><span style="flex:1"></span><button id="staffClose">닫기</button></div>
+    <p style="color:#555;font-size:13px">기사는 아이디와 숫자 비밀번호로 로그인합니다. 퇴사자는 <b>차단</b>을 누르면 바로 노선을 볼 수 없습니다.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding:8px;background:#f3f4f6;border-radius:8px">
+      <input id="sn" placeholder="이름 (예: 홍길동)" style="width:130px;padding:7px">
+      <input id="si" placeholder="아이디 (예: hong)" autocapitalize="off" style="width:130px;padding:7px">
+      <input id="sp" placeholder="비번 숫자 4~8자리" inputmode="numeric" style="width:130px;padding:7px">
+      <select id="sr" style="padding:7px"><option value="driver">기사</option><option value="admin">관리자</option></select>
+      <button id="sadd" class="pri">추가</button>
+    </div>
+    <div id="smsg" style="font-size:13px;min-height:18px"></div>
+    <table style="width:100%;border-collapse:collapse;font-size:14px" id="stbl"></table>
+  </div>
+</div>
 <script src="config.js"></script>
-<script>
+<script type="module">
+import * as FB from "./fb.js";
 const $ = id => document.getElementById(id);
 let ROUTES = [], R = null, map, markers = [], labels = [], line, selIdx = -1, dirty = false, geocoder, places;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
@@ -182,52 +210,100 @@ $("add").onclick = () => {
 };
 $("del").onclick = () => {
   if (!R || !confirm(`'${R.name}' 노선을 지울까요? 저장을 눌러야 반영됩니다.`)) return;
-  ROUTES.splice(ROUTES.indexOf(R), 1); fillSelect(); pick(0); touch();
+  removed.push(R.id); ROUTES.splice(ROUTES.indexOf(R), 1); fillSelect(); pick(0); touch();
 };
 
-function cleanJSON() {
-  const out = ROUTES.map(r => ({ id: r.id, name: r.name, departure: r.departure, notice: (r.notice || "").trim(),
+let removed = [];
+function cleanRoutes() {
+  return ROUTES.map(r => ({ id: r.id, name: r.name, departure: r.departure, notice: (r.notice || "").trim(),
     stops: r.stops.map(s => { const o = { name: s.name, time: s.time || "" }; if (s.lat) { o.lat = +(+s.lat).toFixed(6); o.lng = +(+s.lng).toFixed(6); } return o; }) }));
-  return JSON.stringify(out, null, 2) + "\n";
 }
 function checkBeforeSave() {
   const miss = ROUTES.flatMap(r => r.stops.filter(s => !s.lat).map(s => `${r.name}: ${s.name}`));
   return !miss.length || confirm("위치가 없는 정류장이 있습니다. 그래도 저장할까요?\n\n" + miss.join("\n"));
 }
-$("dl").onclick = () => {
-  if (!checkBeforeSave()) return;
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([cleanJSON()], { type: "application/json" })); a.download = "routes.json"; a.click();
-};
-// GitHub 저장: 이 PC에 한 번 넣어 둔 토큰으로 routes.json을 저장소에 바로 씀 → 1~2분 뒤 기사 화면에 반영
 $("save").onclick = async () => {
   if (!checkBeforeSave()) return;
-  let tok = localStorage.getItem("gh_token");
-  if (!tok) {
-    tok = prompt("GitHub 토큰을 넣어 주세요 (이 PC에만 저장됩니다).\ncommute-navi 저장소의 Contents 읽기/쓰기 권한만 주면 됩니다.");
-    if (!tok) return; localStorage.setItem("gh_token", tok.trim()); tok = tok.trim();
-  }
-  const url = `https://api.github.com/repos/${APP.REPO}/contents/routes.json`;
-  const H = { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" };
-  try {
-    msg("저장 중…");
-    const cur = await fetch(url, { headers: H, cache: "no-store" });
-    if (cur.status === 401) { localStorage.removeItem("gh_token"); throw new Error("토큰이 틀렸거나 만료됐습니다. 다시 저장을 누르면 새로 물어봅니다."); }
-    const sha = cur.ok ? (await cur.json()).sha : undefined;
-    const bytes = new TextEncoder().encode(cleanJSON());
-    let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
-    const res = await fetch(url, { method: "PUT", headers: H, body: JSON.stringify({ message: "노선 수정 (노선 관리 화면)", content: btoa(bin), sha }) });
-    if (!res.ok) throw new Error("GitHub 저장 실패 (" + res.status + "): " + (await res.json()).message);
-    dirty = false; msg("저장했습니다. 1~2분 뒤 기사 화면에 반영됩니다.");
-  } catch (e) { msg(e.message, true); }
+  try { msg("저장 중…"); await FB.saveRoutes(cleanRoutes(), removed); removed = []; dirty = false; msg("저장했습니다. 기사 화면에 바로 반영됩니다."); }
+  catch (e) { msg("저장 실패: " + e.message, true); }
 };
+$("outBtn").onclick = async () => { if (dirty && !confirm("저장하지 않은 변경이 있습니다. 로그아웃할까요?")) return; dirty = false; await FB.logout(); location.reload(); };
 
+// ===== 직원 관리 =====
+const smsg = (t, err) => { $("smsg").textContent = t; $("smsg").style.color = err ? "#b91c1c" : "#15803d"; };
+async function renderStaff() {
+  const us = (await FB.listUsers()).sort((a, b) => (a.active === b.active ? a.name.localeCompare(b.name) : a.active ? -1 : 1));
+  $("stbl").innerHTML = `<tr style="text-align:left;border-bottom:2px solid #ddd"><th>이름</th><th>아이디</th><th>구분</th><th>상태</th><th></th></tr>` +
+    us.map(u => `<tr style="border-bottom:1px solid #eee;${u.active ? "" : "color:#999"}" data-uid="${u.uid}">
+      <td style="padding:6px 0">${esc(u.name)}</td><td>${esc(u.loginId)}</td><td>${u.role === "admin" ? "관리자" : "기사"}</td>
+      <td>${u.active ? "사용" : "<b style='color:#b91c1c'>차단</b>"}</td>
+      <td style="text-align:right;white-space:nowrap">
+        ${u.uid === ME.uid ? "(나)" : `<button data-a="${u.active ? "block" : "unblock"}">${u.active ? "차단" : "차단 해제"}</button>
+        <button data-a="pin">비번 변경</button><button data-a="rm" class="dan">삭제</button>`}</td></tr>`).join("");
+}
+$("stbl").onclick = async e => {
+  const a = e.target.dataset.a, uid = e.target.closest("tr")?.dataset.uid; if (!a || !uid) return;
+  try {
+    if (a === "block") { if (!confirm("이 직원을 차단할까요? 바로 노선을 볼 수 없게 됩니다.")) return; await FB.setActive(uid, false); smsg("차단했습니다."); }
+    if (a === "unblock") { await FB.setActive(uid, true); smsg("차단을 풀었습니다."); }
+    if (a === "pin") { const p = prompt("새 비밀번호 (숫자 4~8자리)"); if (!p) return; await FB.resetPin(uid, p); smsg("비밀번호를 바꿨습니다. 폰에서 다시 로그인해야 합니다."); }
+    if (a === "rm") { if (!confirm("직원을 삭제할까요? 같은 아이디를 다시 쓸 수 있게 됩니다.")) return; await FB.removeUser(uid); smsg("삭제했습니다."); }
+    renderStaff();
+  } catch (er) { smsg(er.message, true); }
+};
+$("sadd").onclick = async () => {
+  try {
+    smsg("추가 중…");
+    await FB.addUser({ loginId: $("si").value, name: $("sn").value.trim(), pin: $("sp").value, role: $("sr").value });
+    smsg(`추가했습니다. 아이디 ${$("si").value.trim()} / 비밀번호 ${$("sp").value.trim()} 를 기사님께 알려 주세요.`);
+    $("si").value = $("sn").value = $("sp").value = ""; renderStaff();
+  } catch (e) { smsg(e.message, true); }
+};
+$("staffBtn").onclick = () => { $("staff").style.display = "flex"; smsg(""); renderStaff(); };
+$("staffClose").onclick = () => { $("staff").style.display = "none"; };
+
+// ===== 관리자 로그인 / 최초 관리자 만들기 =====
+let ME = null;
+async function gate() {
+  const setup = await FB.isSetupDone();
+  if (!setup) {
+    $("gtitle").textContent = "처음 관리자 만들기";
+    $("ghelp").textContent = "처음 한 번만 나오는 화면입니다. 관리자로 쓸 이름, 아이디, 비밀번호를 정해 주세요.";
+    $("gname").style.display = "block";
+  }
+  const u = await FB.whenAuthReady();
+  if (u && setup) { try { ME = await FB.myProfile(); } catch (e) { $("gerr").textContent = e.message; } }
+  if (ME && ME.role === "admin") return openEditor();
+  if (ME) { $("gerr").textContent = "관리자만 들어올 수 있습니다."; await FB.logout(); ME = null; }
+  $("gf").onsubmit = async e => {
+    e.preventDefault(); $("gerr").textContent = "확인 중…";
+    try {
+      if (!setup) await FB.setupFirstAdmin({ loginId: $("gi").value, name: $("gn").value.trim(), pin: $("gp").value });
+      else await FB.login($("gi").value, $("gp").value);
+      ME = await FB.myProfile();
+      if (ME.role !== "admin") { await FB.logout(); ME = null; throw new Error("관리자만 들어올 수 있습니다."); }
+      openEditor();
+    } catch (er) { $("gerr").textContent = er.message; }
+  };
+}
+async function openEditor() {
+  $("gate").style.display = "none";
+  ROUTES = await FB.loadRoutes();
+  if (!ROUTES.length) {
+    // 처음: 예전 공개 파일(routes.json)에 있던 노선을 가져옴
+    try {
+      const old = await (await fetch("routes.json?t=" + Date.now())).json();
+      if (old.length && confirm(`예전 노선 ${old.length}개를 가져올까요?`)) { ROUTES = old; await FB.saveRoutes(cleanRoutes(), []); msg("예전 노선을 옮겼습니다."); }
+    } catch (e) {}
+  }
+  ROUTES.sort((a, b) => a.departure.localeCompare(b.departure));
+  fillSelect(); pick(0);
+}
 loadKakao(() => {
   map = new kakao.maps.Map($("map"), { center: new kakao.maps.LatLng(37.6, 126.75), level: 7 });
   geocoder = new kakao.maps.services.Geocoder(); places = new kakao.maps.services.Places();
   kakao.maps.event.addListener(map, "click", e => addOrMove(e.latLng.getLat(), e.latLng.getLng()));
-  fetch("routes.json?t=" + Date.now()).then(r => r.json()).then(d => { ROUTES = d; fillSelect(); pick(0); })
-    .catch(e => msg("routes.json을 불러오지 못했습니다: " + e.message, true));
+  gate();
 }, t => msg(t, true));
 </script>
 </body>
