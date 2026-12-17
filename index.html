@@ -112,6 +112,8 @@ function render() {
     if (n === cur) {
       const go = document.createElement("button"); go.className = "go"; go.textContent = "▶ 내비 안내 시작";
       go.onclick = () => launch(seg); el.appendChild(go);
+      if (IN_APP) { const sp = document.createElement("button"); sp.className = "next"; sp.textContent = "■ 운행 종료";
+        sp.onclick = () => { if (confirm("운행을 종료할까요?")) NaviApp.stopTrip(); }; el.appendChild(sp); }
       if (n < segs.length - 1) {
         const nx = document.createElement("button"); nx.className = "next"; nx.textContent = "이 구간 도착 → 다음 구간";
         nx.onclick = () => setCur(cur + 1); el.appendChild(nx);
@@ -121,9 +123,26 @@ function render() {
   });
 }
 
+const IN_APP = !!(window.NaviApp && NaviApp.isApp && NaviApp.isApp());
+// 앱으로 돌아오면 앱이 진행한 구간을 화면에 반영
+window.onAppResume = () => {
+  if (!IN_APP || !ROUTE) return;
+  const st = JSON.parse(NaviApp.status());
+  if (st.running && st.routeId === ROUTE.id && st.seg !== cur) setCur(st.seg);
+};
+
 function launch(seg) {
   const missing = seg.filter(s => !s.lat);
   if (missing.length) { alert("좌표가 없는 정류장이 있습니다:\n" + missing.map(s => s.name).join("\n") + "\n\n노선 관리에서 위치를 지정해 주세요."); return; }
+  if (IN_APP) {
+    // 앱: 위치를 따라가며 내비 위에 다음 정류장 표시, 구간 끝나면 다음 구간 자동 실행
+    if (!NaviApp.canOverlay() && confirm("내비 위에 다음 정류장을 띄우려면 '다른 앱 위에 표시' 권한이 필요합니다.\n설정 화면으로 갈까요?")) { NaviApp.openOverlaySettings(); return; }
+    const all = ROUTE.stops.filter(s => s.lat);
+    if (all.length !== ROUTE.stops.length) { alert("위치가 없는 정류장이 있어 자동 안내를 시작할 수 없습니다. 노선 관리에서 위치를 지정해 주세요."); return; }
+    NaviApp.startTrip(JSON.stringify({ id: ROUTE.id, name: ROUTE.name, departure: ROUTE.departure, maxVia: APP.MAX_VIA,
+      stops: ROUTE.stops.map(s => ({ name: s.name, time: s.time || "", lat: s.lat, lng: s.lng })) }), cur);
+    return;
+  }
   const dest = seg[seg.length - 1], vias = seg.slice(1, -1);
   if (APP.NAV_APP === "kakaomap") {
     // 카카오맵 앱 길찾기: sp 출발, vp~vp5 경유, ep 도착 (위도,경도)
